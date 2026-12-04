@@ -59,6 +59,26 @@ if (process.env.NODE_ENV !== "production") {
 
     generator = CustomMigrationGenerator;
 }
+{%- if features contains "scale-to-zero" %}
+
+/**
+ * pg-pool only closes idle connections when the timeout is truthy, so 0 or an unparsable value would silently keep
+ * them open forever, and Aurora would never auto-pause. Refuse those instead.
+ */
+const parseIdleTimeout = (value: string | undefined): number => {
+    if (value === undefined) {
+        return 10_000;
+    }
+
+    const timeout = Number(value);
+
+    if (!(Number.isInteger(timeout) && timeout > 0)) {
+        throw new Error(`DB_POOL_IDLE_TIMEOUT_MS must be a positive integer, got "${value}"`);
+    }
+
+    return timeout;
+};
+{%- endif %}
 
 type PostgresSecret = {
     username: string;
@@ -117,6 +137,10 @@ export default (async (): Promise<Options> => {
         pool: {
             min: Number.parseInt(process.env.DB_POOL_MIN ?? "2", 10),
             max: Number.parseInt(process.env.DB_POOL_MAX ?? "10", 10),
+            {%- if features contains "scale-to-zero" %}
+            // Staging sets DB_POOL_MIN=0 so idle connections close after this timeout and Aurora can auto-pause.
+            idleTimeoutMillis: parseIdleTimeout(process.env.DB_POOL_IDLE_TIMEOUT_MS),
+            {%- endif %}
         },
         ...postgresConfig,
     });

@@ -10,6 +10,7 @@ import {
     type SentryContext,
 } from "@soliantconsulting/starter-lib";
 import type { FeaturesContext } from "./tasks/features.js";
+import type { JwtValidationContext } from "./tasks/jwt-validation.js";
 import type { StagingDomainContext } from "./tasks/staging-domain.js";
 import { synthTask } from "./tasks/synth.js";
 
@@ -17,6 +18,7 @@ type BaseContext = ProjectContext &
     AwsEnvContext &
     DeployRoleContext &
     FeaturesContext &
+    JwtValidationContext &
     StagingDomainContext &
     SentryContext;
 
@@ -40,7 +42,14 @@ await runPipeline({
             domainName: "test-synth.soliant-dev.io",
             certificateArn: "arn://example",
         },
-        features: ["postgres", "app-config", "oauth2"],
+        features: ["postgres", "app-config", "oauth2", "scale-to-zero"],
+        jwtValidation: {
+            issuer: "https://example.auth0.com/",
+            jwksEndpoint: "https://example.auth0.com/.well-known/jwks.json",
+            audienceClaim: "aud",
+            audienceFormat: "single-string",
+            audiences: ["https://api.example.com"],
+        },
         sentry: {
             org: "soliant-consulting-inc",
             projectSlug: "test-synth",

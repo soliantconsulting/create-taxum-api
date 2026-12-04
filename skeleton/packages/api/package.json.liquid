@@ -42,7 +42,7 @@
     },
     "scripts": {
         "start": "tsx watch -C development{% if sentry %} --import=./src/instrument.ts{% endif %} --import=./src/register-crash-logger.ts ./src/index.ts",
-        "test": "mkdir -p test-results && tsx -C development --test{% if features contains "postgres" %} --test-global-setup=./test/setup/global-setup.mjs --import=./test/setup/worker-db.ts{% endif %} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml 'test/**/*.test.ts'",
+        "test": "node -e \"fs.mkdirSync('test-results', { recursive: true })\" && tsx -C development --test{% if features contains "postgres" %} --test-global-setup=./test/setup/global-setup.mjs --import=./test/setup/worker-db.ts{% endif %} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=test-results/junit.xml \"test/**/*.test.ts\"",
         "typecheck": "tsc --noEmit",
         "build": "tsc -p tsconfig.build.json"
         {%- if features contains "postgres" %},

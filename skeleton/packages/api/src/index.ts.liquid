@@ -1,3 +1,6 @@
+{% if sentry -%}
+import { ServerResponse } from "node:http";
+{% endif -%}
 import { serve } from "@taxum/core/server";
 {%- if features contains "app-config" %}
 import { appConfigHandler } from "@{{project.name}}/app-config";
@@ -6,6 +9,11 @@ import { router } from "./app.js";
 import { logger } from "./util/logger.js";
 {%- if features contains "postgres" %}
 import { orm } from "./util/mikro-orm.js";
+{%- endif %}
+{%- if sentry %}
+
+// Pipeline, Sentry and Taxum add 11 "close" listeners per response, one over Node's default warning limit.
+ServerResponse.prototype.setMaxListeners(20);
 {%- endif %}
 {%- if features contains "app-config" %}
 

@@ -31,7 +31,7 @@ export class AppConfig extends Construct {
         this.applicationId = application.ref;
 
         const validatorFunction = new NodejsFunction(this, "ValidatorFunction", {
-            runtime: Runtime.NODEJS_20_X,
+            runtime: Runtime.NODEJS_24_X,
             timeout: Duration.seconds(5),
             memorySize: 512,
             handler: "main",
@@ -40,16 +40,16 @@ export class AppConfig extends Construct {
             entry: fileURLToPath(
                 new URL("../../app-config/src/lambda-validator.ts", import.meta.url),
             ),
+            environment: {
+                NODE_OPTIONS: "--enable-source-maps",
+            },
             bundling: {
                 minify: true,
                 sourceMap: true,
                 sourcesContent: false,
-                target: "es2022",
+                target: "node24",
                 format: OutputFormat.ESM,
                 mainFields: ["module", "main"],
-                environment: {
-                    NODE_OPTIONS: "--enable-source-maps",
-                },
             },
         });
 
