@@ -42,7 +42,7 @@ await runPipeline({
             domainName: "test-synth.soliant-dev.io",
             certificateArn: "arn://example",
         },
-        features: ["postgres", "app-config", "oauth2"],
+        features: ["postgres", "app-config", "oauth2", "scale-to-zero"],
         jwtValidation: {
             issuer: "https://example.auth0.com/",
             jwksEndpoint: "https://example.auth0.com/.well-known/jwks.json",
