@@ -6,6 +6,7 @@ import {
     type SentryContext,
 } from "@soliantconsulting/starter-lib";
 import type { FeaturesContext } from "./features.js";
+import type { JwtValidationContext } from "./jwt-validation.js";
 import type { StagingDomainContext } from "./staging-domain.js";
 
 export const synthTask = createSynthTask(
@@ -17,7 +18,8 @@ export const synthTask = createSynthTask(
                     ProjectContext &
                     SentryContext &
                     FeaturesContext &
-                    StagingDomainContext
+                    StagingDomainContext &
+                    JwtValidationContext
             >,
         ) => {
             const list: string[] = [];
@@ -25,6 +27,10 @@ export const synthTask = createSynthTask(
             if (!context.awsEnv) {
                 list.push("packages/cdk");
                 list.push("bitbucket-pipelines.yml.liquid");
+            }
+
+            if (!context.jwtValidation) {
+                list.push("packages/cdk/src/jwt-validation-action.ts");
             }
 
             if (!context.stagingDomain) {

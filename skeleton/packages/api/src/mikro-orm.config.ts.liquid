@@ -80,6 +80,36 @@ const parseIdleTimeout = (value: string | undefined): number => {
 };
 {%- endif %}
 
+/**
+ * Reads DB_POOL_MIN and DB_POOL_MAX. `Number.parseInt` would turn a typo into NaN, which the pool only rejects once it
+ * is created, so refuse bad values up front.
+ */
+const parsePoolSize = (): { min: number; max: number } => {
+    const read = (name: string, fallback: number): number => {
+        const value = process.env[name];
+
+        if (value === undefined) {
+            return fallback;
+        }
+
+        // Number("") is 0, so match the digits rather than checking the parsed number.
+        if (!/^\d+$/.test(value)) {
+            throw new Error(`${name} must be a non-negative integer, got "${value}"`);
+        }
+
+        return Number(value);
+    };
+
+    const min = read("DB_POOL_MIN", 2);
+    const max = read("DB_POOL_MAX", 10);
+
+    if (max < 1 || min > max) {
+        throw new Error(`DB_POOL_MAX must be at least 1 and DB_POOL_MIN, got min ${min} and max ${max}`);
+    }
+
+    return { min, max };
+};
+
 type PostgresSecret = {
     username: string;
     password: string;
@@ -135,8 +165,7 @@ export default (async (): Promise<Options> => {
             warnWhenNoEntities: false,
         },
         pool: {
-            min: Number.parseInt(process.env.DB_POOL_MIN ?? "2", 10),
-            max: Number.parseInt(process.env.DB_POOL_MAX ?? "10", 10),
+            ...parsePoolSize(),
             {%- if features contains "scale-to-zero" %}
             // Staging sets DB_POOL_MIN=0 so idle connections close after this timeout and Aurora can auto-pause.
             idleTimeoutMillis: parseIdleTimeout(process.env.DB_POOL_IDLE_TIMEOUT_MS),
