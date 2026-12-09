@@ -59,6 +59,60 @@ if (process.env.NODE_ENV !== "production") {
 
     generator = CustomMigrationGenerator;
 }
+{%- if features contains "scale-to-zero" %}
+
+/**
+ * pg-pool only closes idle connections when the timeout is truthy, so 0 or an unparsable value would silently keep
+ * them open forever, and Aurora would never auto-pause. Refuse those instead.
+ */
+const parseIdleTimeout = (value: string | undefined): number => {
+    if (value === undefined) {
+        return 10_000;
+    }
+
+    const timeout = Number(value);
+
+    if (!(Number.isInteger(timeout) && timeout > 0)) {
+        throw new Error(`DB_POOL_IDLE_TIMEOUT_MS must be a positive integer, got "${value}"`);
+    }
+
+    return timeout;
+};
+{%- endif %}
+
+/**
+ * Reads DB_POOL_MIN and DB_POOL_MAX. `Number.parseInt` would turn a typo into NaN, which the pool only rejects once it
+ * is created, so refuse bad values up front.
+ */
+const parsePoolSize = (): { min: number; max: number } => {
+    const read = (name: string, fallback: number): number => {
+        const value = process.env[name];
+
+        if (value === undefined) {
+            return fallback;
+        }
+
+        // Number("") is 0, so match the digits rather than checking the parsed number.
+        if (!/^\d+$/.test(value)) {
+            throw new Error(`${name} must be a non-negative integer, got "${value}"`);
+        }
+
+        return Number(value);
+    };
+
+    const min = read("DB_POOL_MIN", 2);
+    const max = read("DB_POOL_MAX", 10);
+
+    if (max < 1) {
+        throw new Error(`DB_POOL_MAX must be at least 1, got ${max}`);
+    }
+
+    if (min > max) {
+        throw new Error(`DB_POOL_MIN (${min}) must not be greater than DB_POOL_MAX (${max})`);
+    }
+
+    return { min, max };
+};
 
 type PostgresSecret = {
     username: string;
@@ -115,8 +169,11 @@ export default (async (): Promise<Options> => {
             warnWhenNoEntities: false,
         },
         pool: {
-            min: Number.parseInt(process.env.DB_POOL_MIN ?? "2", 10),
-            max: Number.parseInt(process.env.DB_POOL_MAX ?? "10", 10),
+            ...parsePoolSize(),
+            {%- if features contains "scale-to-zero" %}
+            // Staging sets DB_POOL_MIN=0 so idle connections close after this timeout and Aurora can auto-pause.
+            idleTimeoutMillis: parseIdleTimeout(process.env.DB_POOL_IDLE_TIMEOUT_MS),
+            {%- endif %}
         },
         ...postgresConfig,
     });

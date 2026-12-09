@@ -14,7 +14,7 @@
     },
     "scripts": {
         "start": "pnpm --filter api start",
-        "test": "pnpm --filter api test",
+        "test": "pnpm --filter api{% if features contains "scale-to-zero" %} --filter scale-to-zero{% endif %} test",
         "typecheck": "pnpm --parallel typecheck",
         "format": "biome format . --write",
         "check": "biome check . --write"
